@@ -1,0 +1,8 @@
+# versions used on the cluster (Python 3.11, CUDA 12.4)
+torch==2.5.1
+transformers==4.57.1
+huggingface_hub==0.36.2
+numpy==2.4.6
+pyarrow==26.0.1
+# only for analyze_part1.py (plots)
+matplotlib

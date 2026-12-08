@@ -1,0 +1,8 @@
+python -u part2c.py --model hyb --seed 2 --out results/part2c --tag _auxs5w3 --aux_s5 3
+python -u part2c.py --model hyb --seed 3 --out results/part2c --tag _auxs5w3 --aux_s5 3
+python -u part2c.py --model hyb --seed 0 --out results/part2c --tag _auxs5w10 --aux_s5 10
+python -u part2c.py --model hyb --seed 1 --out results/part2c --tag _auxs5w10 --aux_s5 10
+python -u part2c.py --model tf --seed 0 --out results/part2c --tag _s5w3 --s5_w 3
+python -u part2c.py --model tf --seed 1 --out results/part2c --tag _s5w3 --s5_w 3
+python -u part2c.py --model hyb --seed 0 --out results/part2c --tag _s5w3 --s5_w 3
+python -u part2c.py --model hyb --seed 1 --out results/part2c --tag _s5w3 --s5_w 3

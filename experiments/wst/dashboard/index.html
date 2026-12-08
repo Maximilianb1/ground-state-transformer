@@ -1,0 +1,768 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .ws { display: flex; flex-direction: column; gap: var(--cds-gap-xl); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+  .ws-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); max-width: 72ch; }
+  .ws-eyebrow { margin: 0; font-size: var(--cds-font-size-caption); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-fg-muted); }
+  .ws-title { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: calc(var(--cds-font-size-title) * 1.5); line-height: 1.1; text-wrap: balance; }
+  .ws-lede { margin: 0; color: var(--color-fg-muted); line-height: 1.55; }
+  .ws-eq { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-fg); }
+  .ws-takeaway { margin: 0; font-size: var(--cds-font-size-heading); line-height: 1.45; text-wrap: pretty; }
+  .ws-takeaway b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+
+  .ws-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); }
+  .ws-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .ws-card-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: 0.02em; }
+  .ws-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .ws-big small { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); color: var(--color-fg-muted); }
+  .ws-card-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.45; }
+  .ws-card-note b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+
+  .ws-sec { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ws-sec-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--cds-gap-sm); }
+  .ws-sec-head > div { display: flex; flex-direction: column; gap: var(--cds-gap-xs); max-width: 70ch; min-width: 0; }
+  .ws-part { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+  .ws-h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); text-wrap: balance; }
+  .ws-h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+  .ws-desc { margin: 0; color: var(--color-fg-muted); line-height: 1.5; font-size: var(--cds-font-size-body); }
+  .ws-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-lg); }
+  .ws-grid2 > * { min-width: 0; }
+
+  .ws-chart { position: relative; min-height: 320px; }
+  .ws-chart.ws-short { min-height: 160px; }
+  .ws-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ws-chart text { font-family: var(--font-anthropic-sans); }
+  .ws-axis text, .ws-ticklabel { fill: var(--cds-text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .ws-axis path, .ws-axis line { stroke: var(--cds-chart-axis); }
+  .ws-gridline { stroke: var(--cds-chart-grid); }
+  .ws-ref { stroke: var(--cds-chart-reference); stroke-dasharray: 4 3; }
+  .ws-band { fill: var(--cds-chart-muted); fill-opacity: 0.14; }
+  .ws-bandlabel { fill: var(--cds-text-secondary); font-size: 11px; }
+  .ws-rowlabel { fill: var(--color-fg); font-size: 12px; }
+  .ws-val { fill: var(--color-fg); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .ws-val-muted { fill: var(--cds-text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .ws-hover { stroke: var(--cds-chart-reference); }
+
+  .ws-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); min-width: 180px; max-width: 280px; }
+  .ws-tip-h { color: var(--cds-text-secondary); margin-bottom: 4px; }
+  .ws-tip-row { display: grid; grid-template-columns: 10px 1fr auto; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; line-height: 1.6; }
+  .ws-sw { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  .ws-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ws-chip { font: inherit; font-size: var(--cds-font-size-caption); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--color-border-line); background: transparent; color: var(--color-fg-muted); cursor: pointer; }
+  .ws-chip[aria-pressed="true"] { color: var(--color-fg); background: var(--color-panel); }
+  .ws-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+  .ws-chip:focus-visible, .ws-select:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 2px; }
+  .ws-chip .ws-sw { width: 12px; height: 12px; border-radius: 50%; }
+  .ws-chip[aria-pressed="false"] .ws-sw { background: transparent !important; border: 1px solid var(--color-border-line); }
+  .ws-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); }
+  .ws-controls label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+
+  .ws-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
+  .ws-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .ws-legend .ws-sw { width: 16px; }
+
+  .ws-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .ws-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .ws-table th { text-align: right; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 8px 10px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; background: var(--color-panel); }
+  .ws-table td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .ws-table tr:last-child td { border-bottom: 0; }
+  .ws-table th:first-child, .ws-table td:first-child { text-align: left; white-space: normal; min-width: 180px; }
+  .ws-table td.ws-left, .ws-table th.ws-left { text-align: left; }
+  .ws-heat td.ws-cell { min-width: 56px; }
+  .ws-empty { text-align: left !important; color: var(--color-fg-muted); padding: 14px 10px !important; white-space: normal !important; }
+  .ws-err { color: var(--color-bad); margin: 0; padding: var(--cds-pad-md) 0; }
+
+  .ws-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: var(--cds-font-weight-medium); }
+  .ws-pill-done { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 14%, transparent); }
+  .ws-pill-running { color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 16%, transparent); }
+  .ws-pill-queued { color: var(--color-fg-muted); background: color-mix(in srgb, var(--color-fg-muted) 12%, transparent); }
+  .ws-counts { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ws-counts b { color: var(--color-fg); font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+
+  .ws-notes { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.6; }
+  .ws-notes summary { cursor: pointer; color: var(--color-fg); }
+  .ws-notes dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: var(--cds-gap-sm) 0 0; }
+  .ws-notes dt { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .ws-notes dd { margin: 0; }
+  @media (max-width: 520px) { .ws-notes dl { grid-template-columns: 1fr; } .ws-notes dd { margin-bottom: 6px; } }
+</style>
+
+<div class="ws">
+  <header class="ws-head" id="top">
+    <p class="ws-eyebrow">Future direction · The Topological Trouble With Transformers</p>
+    <h1 class="ws-title">World-State Transformer</h1>
+    <p class="ws-lede">A transformer with a recurrent side-state. A GRU carries <span class="ws-eq">s<sub>t</sub> = GRU(s<sub>t−1</sub>, emb(x<sub>t</sub>))</span> and every token enters the transformer as <span class="ws-eq">h = e<sub>t</sub> + W s<sub>t</sub></span>. The question: does it track state far past its training length without hurting language modelling? Results from the overnight sweep on the IGUM cluster.</p>
+    <p class="ws-takeaway">Trained only on length 32, the best recipe holds S5 accuracy at <b data-draw="k_s5" data-source="kpi" data-field="s5_best" data-row="0" class="dash-skeleton">—</b> out to position 512, against <b data-draw="k_s5tf" data-source="kpi" data-field="s5_tf" data-row="0" class="dash-skeleton">—</b> for the best plain transformer. Inside GPT-2 the state solves 128-swap puzzles at <b data-draw="k_cups" data-source="kpi" data-field="cups_best" data-row="0" class="dash-skeleton">—</b> exact-match, and the joint hybrid's TinyStories perplexity is <b data-draw="k_pplh" data-source="kpi" data-field="ppl_hyb" data-row="0" class="dash-skeleton">—</b> against <b data-draw="k_pplt" data-source="kpi" data-field="ppl_tf" data-row="0" class="dash-skeleton">—</b> for a transformer. Trained on both jobs at once, one hybrid reaches perplexity <b data-draw="k_c2p" data-source="kpi" data-field="c2_ppl" data-row="0" class="dash-skeleton">—</b> with S5 accuracy <b data-draw="k_c2s" data-source="kpi" data-field="c2_s5" data-row="0" class="dash-skeleton">—</b> at 257–512, against <b data-draw="k_c2tp" data-source="kpi" data-field="c2_tf_ppl" data-row="0" class="dash-skeleton">—</b> and <b data-draw="k_c2ts" data-source="kpi" data-field="c2_tf_s5" data-row="0" class="dash-skeleton">—</b> for the best transformer setting that still learns S5 at training length. Lowering the transformer's S5 weight further matches the hybrid's perplexity only by failing S5 even at length 32.</p>
+  </header>
+
+  <div class="ws-kpis" id="headline">
+    <div class="ws-card" id="kpi-s5">
+      <span class="ws-card-label">S5 accuracy, positions 257–512</span>
+      <span class="ws-big" data-draw="k_s5b" data-source="kpi" data-field="s5_best" data-row="0">—</span>
+      <span class="ws-card-note"><span data-draw="k_s5lab" data-source="kpi" data-field="s5_best_label" data-row="0">—</span>. Trained on length 32, so this is 8–16× longer. Chance is 0.008.</span>
+    </div>
+    <div class="ws-card" id="kpi-tf">
+      <span class="ws-card-label">Best plain transformer, same positions</span>
+      <span class="ws-big" data-draw="k_s5tfb" data-source="kpi" data-field="s5_tf" data-row="0">—</span>
+      <span class="ws-card-note">Transformers with 2, 4 or 8 layers all fall to chance after position 64.</span>
+    </div>
+    <div class="ws-card" id="kpi-cups">
+      <span class="ws-card-label">GPT-2 cup puzzles, 128 swaps</span>
+      <span class="ws-big" data-draw="k_cupsb" data-source="kpi" data-field="cups_best" data-row="0">—</span>
+      <span class="ws-card-note"><span data-draw="k_cupslab" data-source="kpi" data-field="cups_best_label" data-row="0">—</span>. The matched fine-tune gets <b data-draw="k_cupsc" data-source="kpi" data-field="cups_ctrl" data-row="0">—</b>. Trained on 1–16 swaps.</span>
+    </div>
+    <div class="ws-card" id="kpi-runs">
+      <span class="ws-card-label">Overnight sweep, training runs finished</span>
+      <span class="ws-big"><span data-draw="k_done" data-source="kpi" data-field="runs_done" data-row="0">—</span> <small>of <span data-draw="k_total" data-source="kpi" data-field="runs_total" data-row="0">—</span></small></span>
+      <span class="ws-card-note"><b data-draw="k_running" data-source="kpi" data-field="exp_running" data-row="0">—</b> experiments running now, <b data-draw="k_queued" data-source="kpi" data-field="exp_queued" data-row="0">—</b> queued.</span>
+    </div>
+  </div>
+
+  <section class="ws-sec" id="part1">
+    <div class="ws-sec-head">
+      <div>
+        <p class="ws-part">Part 1 · synthetic state tracking</p>
+        <h2 class="ws-h2">Accuracy at every position, after training on length 32</h2>
+        <p class="ws-desc">S5: ten swap tokens act on five cups, and the label is the arrangement after each token (120 classes). mod10: the running sum of digits mod 10. Each line averages 3 seeds. Pick recipes below to compare.</p>
+      </div>
+      <div class="ws-controls">
+        <label for="ws-task">Task</label>
+        <select class="dash-select" id="ws-task" aria-label="Task">
+          <option value="s5">S5 cup swaps</option>
+          <option value="mod10">Running sum mod 10</option>
+        </select>
+      </div>
+    </div>
+    <div class="ws-chart" id="p1-curve" data-draw="p1curve" data-source="p1_curves p1_bins"></div>
+    <div class="ws-chips" id="p1-chips" data-draw="p1chips" data-source="p1_bins" aria-label="Recipes shown in the chart"></div>
+
+    <h3 class="ws-h3" id="p1-table-title">Every recipe, by position bin</h3>
+    <p class="ws-desc">Shade shows accuracy. The last column is a linear probe on the GRU state alone: how much of the true state the state vector holds.</p>
+    <div class="ws-tablewrap">
+      <table class="ws-table ws-heat" id="p1-table" data-source="p1_bins" data-row-key="task,recipe">
+        <thead><tr>
+          <th data-field="label">Recipe</th>
+          <th data-field="n">Seeds</th>
+          <th data-field="b1_32">1–32</th>
+          <th data-field="b33_64">33–64</th>
+          <th data-field="b65_128">65–128</th>
+          <th data-field="b129_256">129–256</th>
+          <th data-field="b257_512">257–512</th>
+          <th data-field="probe_257_512">Probe 257–512</th>
+        </tr></thead>
+        <tbody data-draw="p1heat"></tbody>
+      </table>
+    </div>
+
+    <h3 class="ws-h3" id="p1-long-title">Further out: positions up to 2048</h3>
+    <p class="ws-desc">Several recipes tie at 1.000 up to 512, so the saved models are also tested at 64× the training length.</p>
+    <div class="ws-tablewrap">
+      <table class="ws-table" id="p1-long" data-source="p1_long" data-row-key="task,recipe">
+        <thead><tr>
+          <th data-field="label">Recipe</th>
+          <th data-field="n">Seeds</th>
+          <th data-field="b257_512">257–512</th>
+          <th data-field="b513_1024">513–1024</th>
+          <th data-field="b1025_2048">1025–2048</th>
+        </tr></thead>
+        <tbody data-draw="p1long"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ws-sec" id="part2b">
+    <div class="ws-sec-head">
+      <div>
+        <p class="ws-part">Part 2B · retrofit into GPT-2 (124M)</p>
+        <h2 class="ws-h2">Cup-swap puzzles in plain English, by number of swaps</h2>
+        <p class="ws-desc">"Cup A holds the ball… swap A and C…": the model must name the contents of all five cups after the swaps. Exact-match means all five right (chance 1/120). Trained on 1–16 swaps for 6000 steps, mixed with WikiText. Every variant here has the auxiliary state loss; dashed lines are the fine-tune controls.</p>
+      </div>
+    </div>
+    <div class="ws-chart" id="p2b-chart" data-draw="p2bchart" data-source="p2b_cups p2b_general"></div>
+    <h3 class="ws-h3" id="p2b-general-title">General language ability after training</h3>
+    <p class="ws-desc">WikiText-103 perplexity (lower is better), LAMBADA and HellaSwag accuracy (higher is better). The last column zeroes the GRU state: if exact-match collapses, the state is doing the work.</p>
+    <div class="ws-tablewrap">
+      <table class="ws-table" id="p2b-general" data-source="p2b_general" data-row-key="variant">
+        <thead><tr>
+          <th data-field="label">Model</th>
+          <th data-field="wiki_ppl">WikiText ppl</th>
+          <th data-field="lambada">LAMBADA</th>
+          <th data-field="hellaswag">HellaSwag</th>
+          <th data-field="exact_16">Exact, 16 swaps</th>
+          <th data-field="exact_128">Exact, 128 swaps</th>
+          <th data-field="exact_16_zero_state">Exact, 16, state zeroed</th>
+        </tr></thead>
+        <tbody data-draw="p2bgen"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="ws-grid2">
+    <section class="ws-sec" id="part2a">
+      <div>
+        <p class="ws-part">Part 2A · language modelling from scratch</p>
+        <h2 class="ws-h2">TinyStories validation perplexity</h2>
+        <p class="ws-desc">Same 6-layer, d=384 transformer, 9000 steps, 2 seeds. Lower is better; whiskers show ±1 SD. Grey text is perplexity with the state zeroed at test time.</p>
+      </div>
+      <div class="ws-chart ws-short" id="p2a-chart" data-draw="p2a" data-source="p2a"></div>
+    </section>
+
+    <section class="ws-sec" id="part2c">
+      <div>
+        <p class="ws-part">Part 2C · one model, both jobs</p>
+        <h2 class="ws-h2">TinyStories and S5 trained together</h2>
+        <p class="ws-desc">The real test of the claim: a single model learns language and state tracking at once. S5 is trained at length 32 and tested to 512. Up and to the left is better on both.</p>
+      </div>
+      <div class="ws-chart ws-short" id="p2c-chart" data-draw="p2cscatter" data-source="p2c"></div>
+      <div class="ws-tablewrap">
+        <table class="ws-table" id="p2c-table" data-source="p2c" data-row-key="run">
+          <thead><tr>
+            <th data-field="label">Model</th>
+            <th data-field="n">Seeds</th>
+            <th data-field="ppl">Val ppl</th>
+            <th data-field="s5_33_64">S5 33–64</th>
+            <th data-field="s5_257_512">S5 257–512</th>
+            <th data-field="s5_1025_2048">S5 1025–2048</th>
+            <th data-field="ppl_zero">Ppl, state zeroed</th>
+          </tr></thead>
+          <tbody data-draw="p2c"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="ws-sec" id="log">
+    <div class="ws-sec-head">
+      <div>
+        <p class="ws-part">Overnight</p>
+        <h2 class="ws-h2">Experiment log</h2>
+        <p class="ws-desc">Every recipe queued on the cluster tonight. Claude rebuilds this page from the result files as runs finish.</p>
+      </div>
+      <div class="ws-controls">
+        <label for="ws-status">Show</label>
+        <select class="dash-select" id="ws-status" aria-label="Filter by status">
+          <option value="all">All experiments</option>
+          <option value="running">Running</option>
+          <option value="queued">Queued</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+    </div>
+    <div class="ws-tablewrap">
+      <table class="ws-table" id="log-table" data-source="runs" data-row-key="key">
+        <thead><tr>
+          <th data-field="experiment">Experiment</th>
+          <th data-field="part" class="ws-left">Part</th>
+          <th data-field="task" class="ws-left">Task</th>
+          <th data-field="round" class="ws-left">Round</th>
+          <th data-field="done">Runs done</th>
+          <th data-field="runs">Runs</th>
+          <th data-field="status" class="ws-left">Status</th>
+        </tr></thead>
+        <tbody data-draw="runslog"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="ws-notes" id="glossary">
+    <summary>What the recipe names mean</summary>
+    <dl>
+      <dt>Hybrid, joint</dt><dd>Transformer plus GRU state, both trained from step 0.</dd>
+      <dt>DAT N%</dt><dd>Attention is switched off for the first N% of training steps, so the model must learn through the GRU (Phan et al. 2025).</dd>
+      <dt>aux W</dt><dd>An extra loss, weight W, from a linear head that reads the GRU state alone and predicts the same training target. Used only during training.</dd>
+      <dt>attn-drop N%</dt><dd>After any DAT phase, attention is randomly off on N% of steps.</dd>
+      <dt>re-warm</dt><dd>The learning rate ramps up again when attention switches on.</dd>
+      <dt>state 256</dt><dd>GRU state of 256 dimensions instead of the model width (128).</dd>
+      <dt>state pretrain</dt><dd>2B only: the GRU and its aux head train alone on the puzzles first, then join GPT-2.</dd>
+      <dt>frozen first</dt><dd>2B only: GPT-2 stays frozen for the first 30% of steps while the GRU learns.</dd>
+      <dt>Probe</dt><dd>A linear classifier fit on GRU states at positions 1–32 and tested on later positions.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+  dash.loader('p1_bins', { description: 'Takes the p1_bins rows out of all.json.', fn: ({ answer }) => ({ data: answer.p1_bins, columns: Object.keys(answer.p1_bins[0] || {}), meta: answer.meta }) });
+  dash.loader('p1_curves', { description: 'Takes the p1_curves rows out of all.json.', fn: ({ answer }) => ({ data: answer.p1_curves, columns: Object.keys(answer.p1_curves[0] || {}), meta: answer.meta }) });
+  dash.loader('p1_long', { description: 'Takes the p1_long rows out of all.json.', fn: ({ answer }) => ({ data: answer.p1_long, columns: ['task', 'recipe', 'label', 'n', 'b257_512', 'b513_1024', 'b1025_2048'], meta: answer.meta }) });
+  dash.loader('p2a', { description: 'Takes the p2a rows out of all.json.', fn: ({ answer }) => ({ data: answer.p2a, columns: Object.keys(answer.p2a[0] || {}), meta: answer.meta }) });
+  dash.loader('p2b_cups', { description: 'Takes the p2b_cups rows out of all.json.', fn: ({ answer }) => ({ data: answer.p2b_cups, columns: Object.keys(answer.p2b_cups[0] || {}), meta: answer.meta }) });
+  dash.loader('p2b_general', { description: 'Takes the p2b_general rows out of all.json.', fn: ({ answer }) => ({ data: answer.p2b_general, columns: Object.keys(answer.p2b_general[0] || {}), meta: answer.meta }) });
+  dash.loader('p2c', { description: 'Takes the p2c rows out of all.json.', fn: ({ answer }) => ({ data: answer.p2c, columns: ['run', 'label', 'n', 'ppl', 'ppl_sd', 'ppl_zero', 's5_1_32', 's5_33_64', 's5_65_128', 's5_129_256', 's5_257_512', 's5_zero_257_512', 's5_1025_2048'], meta: answer.meta }) });
+  dash.loader('runs', { description: 'Takes the runs rows out of all.json.', fn: ({ answer }) => ({ data: answer.runs, columns: Object.keys(answer.runs[0] || {}), meta: answer.meta }) });
+
+  dash.calc('kpi', {
+    title: 'Headline numbers',
+    description: 'The best result on each benchmark, picked from the Part 1, 2B, 2A and run-log tables.',
+    inputs: ['p1_bins', 'p2b_cups', 'p2a', 'runs', 'p2c'],
+    fn: (p1, cups, p2a, runs, p2c) => {
+      const s5 = p1.filter((r) => r.task === 's5' && r.b257_512 != null);
+      const score = (r) => r.b257_512 * 10 + (r.b129_256 || 0) + (r.recipe.startsWith('hyb') ? 0.01 : 0) + r.n * 0.001;
+      const best = s5.reduce((a, r) => (!a || score(r) > score(a) ? r : a), null);
+      const ties = s5.filter((r) => r.b257_512 >= 0.9995).length;
+      const tf = s5.filter((r) => r.family === 'transformer').reduce((m, r) => Math.max(m, r.b257_512), 0);
+      const at128 = cups.filter((r) => r.swaps === 128 && r.aux);
+      const hyb = at128.filter((r) => !r.variant.startsWith('ft')).reduce((a, r) => (!a || r.exact > a.exact ? r : a), null);
+      const ctrl = at128.filter((r) => r.variant.startsWith('ft')).reduce((m, r) => Math.max(m, r.exact), 0);
+      const pick = (name) => (p2a.find((r) => r.run === name) || {}).ppl ?? null;
+      const sum = (k) => runs.reduce((s, r) => s + r[k], 0);
+      const c2 = p2c.filter((r) => r.run.startsWith('hyb') && r.n >= 2 && r.s5_257_512 != null)
+        .reduce((a, r) => (!a || r.s5_257_512 - r.ppl / 100 > a.s5_257_512 - a.ppl / 100 ? r : a), null);
+      const c2tf = p2c.filter((r) => r.run.startsWith('tf') && r.n >= 2 && r.s5_1_32 >= 0.95).reduce((a, r) => (!a || r.ppl < a.ppl ? r : a), null);
+      return [{
+        s5_best: best ? best.b257_512 : null,
+        s5_best_label: best ? (ties > 1 ? `${ties} recipes reach 1.000, including ${best.label}` : best.label) : null,
+        s5_tf: tf,
+        cups_best: hyb ? hyb.exact : null,
+        cups_best_label: hyb ? hyb.label : null,
+        cups_ctrl: ctrl,
+        ppl_hyb: pick('hyb_joint'),
+        ppl_tf: pick('tf'),
+        c2_ppl: c2 ? c2.ppl : null,
+        c2_s5: c2 ? c2.s5_257_512 : null,
+        c2_tf_ppl: c2tf ? c2tf.ppl : null,
+        c2_tf_s5: c2tf ? c2tf.s5_257_512 : null,
+        runs_done: sum('done'),
+        runs_total: sum('runs'),
+        exp_running: runs.filter((r) => r.status === 'running').length,
+        exp_queued: runs.filter((r) => r.status === 'queued').length,
+      }];
+    },
+  });
+</script>
+
+<script>
+  window.WSH = {
+    f2: d3.format('.2f'),
+    f3: d3.format('.3f'),
+    task: 's5',
+    status: 'all',
+    sel: { s5: [], mod10: [] },
+    defaults: ['tf_L8', 'hyb_joint', 'gru', 'hyb_dat', 'hyb_aux1', 'hyb_d10aux1'],
+    color: (i) => dash.colors[i % dash.colors.length],
+    enc: (s) => encodeURIComponent(String(s)),
+    // Returns true when the drawing should stop: still loading, or failed.
+    notReady(el, ids, emptyCell) {
+      const st = ids.map((id) => dash.data(id).status);
+      const loading = st.includes('loading');
+      el.classList.toggle('dash-skeleton', loading);
+      if (loading) { el.replaceChildren(); return true; }
+      const bad = st.find((s) => s !== 'ok');
+      if (!bad) return false;
+      const msg = bad === 'error' || bad === 'missing' ? 'This part did not load. Sources shows the error.' : '';
+      if (emptyCell) {
+        el.replaceChildren();
+        if (msg) { const tr = el.insertRow(); const td = tr.insertCell(); td.colSpan = emptyCell; td.className = 'ws-empty'; td.textContent = msg; }
+      } else if (msg) {
+        const p = document.createElement('p'); p.className = 'ws-err'; p.textContent = msg; el.replaceChildren(p);
+      } else el.textContent = '—';
+      return true;
+    },
+    selection(task) {
+      const s = WSH.sel[task];
+      if (!s.length && !s.init) {
+        const rows = dash.data('p1_bins').data.filter((r) => r.task === task).map((r) => r.recipe);
+        WSH.defaults.filter((r) => rows.includes(r)).forEach((r, i) => s.push({ recipe: r, ci: i }));
+        s.init = true;
+      }
+      return s;
+    },
+    tipRows(tip, title, items) {
+      const h = document.createElement('div'); h.className = 'ws-tip-h'; h.textContent = title;
+      const rows = items.map(({ color, dash: dashed, label, value }) => {
+        const r = document.createElement('div'); r.className = 'ws-tip-row';
+        const sw = document.createElement('span'); sw.className = 'ws-sw'; sw.style.background = color;
+        if (dashed) sw.style.opacity = '0.6';
+        const l = document.createElement('span'); l.textContent = label;
+        const v = document.createElement('span'); v.textContent = value;
+        r.append(sw, l, v); return r;
+      });
+      tip.replaceChildren(h, ...rows);
+    },
+    placeTip(el, tip, px, py) {
+      tip.hidden = false;
+      const w = tip.offsetWidth, W = el.clientWidth;
+      const left = px + 14 + w > W ? Math.max(0, px - 14 - w) : px + 14;
+      tip.style.left = left + 'px';
+      tip.style.top = Math.max(0, py - 20) + 'px';
+    },
+  };
+
+  document.querySelectorAll('#ws-task').forEach((sel) => sel.addEventListener('change', () => {
+    WSH.task = sel.value;
+    ['p1curve', 'p1chips', 'p1heat', 'p1long'].forEach((n) => dash.draw(n));
+  }));
+  document.querySelectorAll('#ws-status').forEach((sel) => sel.addEventListener('change', () => {
+    WSH.status = sel.value;
+    dash.draw('runslog');
+  }));
+
+  const kpiText = (name, field, fmt) => dash.draw(name, (el) => {
+    const k = dash.data('kpi');
+    el.classList.toggle('dash-skeleton', k.status === 'loading');
+    const v = k.status === 'ok' && k.data[0] ? k.data[0][field] : null;
+    el.textContent = v == null ? '—' : fmt ? fmt(v) : String(v);
+  });
+  kpiText('k_s5', 's5_best', WSH.f3);
+  kpiText('k_s5tf', 's5_tf', WSH.f3);
+  kpiText('k_cups', 'cups_best', WSH.f3);
+  kpiText('k_pplh', 'ppl_hyb', WSH.f3);
+  kpiText('k_pplt', 'ppl_tf', WSH.f3);
+  kpiText('k_s5b', 's5_best', WSH.f3);
+  kpiText('k_s5lab', 's5_best_label');
+  kpiText('k_s5tfb', 's5_tf', WSH.f3);
+  kpiText('k_cupsb', 'cups_best', WSH.f3);
+  kpiText('k_cupslab', 'cups_best_label');
+  kpiText('k_cupsc', 'cups_ctrl', WSH.f3);
+  kpiText('k_done', 'runs_done');
+  kpiText('k_total', 'runs_total');
+  kpiText('k_running', 'exp_running');
+  kpiText('k_queued', 'exp_queued');
+  kpiText('k_c2p', 'c2_ppl', WSH.f3);
+  kpiText('k_c2s', 'c2_s5', WSH.f3);
+  kpiText('k_c2tp', 'c2_tf_ppl', WSH.f3);
+  kpiText('k_c2ts', 'c2_tf_s5', WSH.f3);
+</script>
+
+<script>
+  // Part 1: accuracy by position
+  dash.draw('p1curve', (el) => {
+    if (WSH.notReady(el, ['p1_curves', 'p1_bins'])) return;
+    const task = WSH.task;
+    const sel = WSH.selection(task);
+    const bins = dash.data('p1_bins').data.filter((r) => r.task === task);
+    const labelOf = Object.fromEntries(bins.map((r) => [r.recipe, r.label]));
+    const curves = dash.data('p1_curves').data.filter((r) => r.task === task);
+    const W = Math.max(300, el.clientWidth), H = 320, m = { t: 22, r: 16, b: 38, l: 40 };
+    const x = d3.scaleLog().domain([1, 512]).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+    const chance = task === 's5' ? 1 / 120 : 0.1;
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', `Per-position accuracy on ${task === 's5' ? 'S5' : 'mod 10'} for ${sel.length} recipes, positions 1 to 512, training length 32.`);
+    svg.append('rect').attr('class', 'ws-band').attr('x', x(1)).attr('y', m.t).attr('width', x(32) - x(1)).attr('height', H - m.b - m.t);
+    svg.append('text').attr('class', 'ws-bandlabel').attr('x', x(1) + 6).attr('y', m.t - 8).text('trained on 1–32');
+    svg.append('g').selectAll('line').data([0, 0.25, 0.5, 0.75, 1]).join('line').attr('class', 'ws-gridline')
+      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d));
+    svg.append('line').attr('class', 'ws-ref').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(chance)).attr('y2', y(chance));
+    svg.append('text').attr('class', 'ws-bandlabel').attr('x', W - m.r).attr('y', y(chance) - 5).attr('text-anchor', 'end').text('chance');
+    const ticks = W < 460 ? [1, 8, 32, 128, 512] : [1, 4, 16, 32, 64, 128, 256, 512];
+    svg.append('g').attr('class', 'ws-axis').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).tickValues(ticks).tickFormat(d3.format('d')).tickSizeOuter(0));
+    svg.append('g').attr('class', 'ws-axis').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).tickValues([0, 0.25, 0.5, 0.75, 1]).tickFormat(d3.format('.2f')).tickSize(0)).call((g) => g.select('.domain').remove());
+    svg.append('text').attr('class', 'ws-bandlabel').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').text('position in sequence (log scale)');
+    const line = d3.line().x((d) => x(d.pos)).y((d) => y(d.acc));
+    const series = sel.map((s) => ({ ...s, pts: curves.filter((r) => r.recipe === s.recipe).sort((a, b) => a.pos - b.pos) }));
+    svg.append('g').selectAll('path').data(series).join('path').attr('fill', 'none').attr('stroke-width', 2)
+      .style('stroke', (d) => WSH.color(d.ci)).attr('d', (d) => line(d.pts));
+    svg.append('g').selectAll('circle').data(series.filter((s) => s.pts.length)).join('circle').attr('r', 3.5)
+      .style('fill', (d) => WSH.color(d.ci)).attr('cx', (d) => x(d.pts[d.pts.length - 1].pos)).attr('cy', (d) => y(d.pts[d.pts.length - 1].acc));
+    const hover = svg.append('line').attr('class', 'ws-hover').attr('y1', m.t).attr('y2', H - m.b).style('display', 'none');
+    const tip = document.createElement('div'); tip.className = 'ws-tip'; tip.hidden = true; el.append(tip);
+    const positions = [...new Set(curves.map((r) => r.pos))].sort((a, b) => a - b);
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [mx] = d3.pointer(ev);
+        const p = x.invert(mx);
+        const pos = positions.reduce((a, b) => (Math.abs(Math.log(b / p)) < Math.abs(Math.log(a / p)) ? b : a), positions[0]);
+        hover.style('display', null).attr('x1', x(pos)).attr('x2', x(pos));
+        const items = series.map((s) => ({ color: WSH.color(s.ci), label: labelOf[s.recipe] || s.recipe, value: WSH.f3((s.pts.find((d) => d.pos === pos) || {}).acc ?? NaN) }))
+          .sort((a, b) => b.value - a.value);
+        WSH.tipRows(tip, `Position ${pos}${pos <= 32 ? ' (inside training length)' : ` (${(pos / 32).toFixed(1)}× training length)`}`, items);
+        const r = el.getBoundingClientRect();
+        WSH.placeTip(el, tip, ev.clientX - r.left, ev.clientY - r.top);
+      })
+      .on('pointerleave', () => { hover.style('display', 'none'); tip.hidden = true; });
+  });
+
+  dash.draw('p1chips', (el) => {
+    if (WSH.notReady(el, ['p1_bins'])) return;
+    const task = WSH.task;
+    const sel = WSH.selection(task);
+    const max = dash.colors.length;
+    const rows = dash.data('p1_bins').data.filter((r) => r.task === task);
+    el.replaceChildren(...rows.map((r) => {
+      const s = sel.find((x) => x.recipe === r.recipe);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ws-chip';
+      b.setAttribute('aria-pressed', s ? 'true' : 'false');
+      b.disabled = !s && sel.length >= max;
+      const sw = document.createElement('span'); sw.className = 'ws-sw';
+      if (s) sw.style.background = WSH.color(s.ci);
+      const t = document.createElement('span'); t.textContent = `${r.label} · ${WSH.f2(r.b257_512)}`;
+      b.append(sw, t);
+      b.addEventListener('click', () => {
+        const i = sel.findIndex((x) => x.recipe === r.recipe);
+        if (i >= 0) sel.splice(i, 1);
+        else {
+          const used = new Set(sel.map((x) => x.ci));
+          let ci = 0; while (used.has(ci)) ci++;
+          sel.push({ recipe: r.recipe, ci });
+        }
+        dash.draw('p1curve'); dash.draw('p1chips');
+      });
+      return b;
+    }));
+  });
+
+  dash.draw('p1heat', (el) => {
+    if (WSH.notReady(el, ['p1_bins'], 8)) return;
+    const rows = dash.data('p1_bins').data.filter((r) => r.task === WSH.task);
+    const cols = ['b1_32', 'b33_64', 'b65_128', 'b129_256', 'b257_512', 'probe_257_512'];
+    el.replaceChildren();
+    rows.forEach((r) => {
+      const tr = el.insertRow();
+      tr.dataset.key = `${WSH.enc(r.task)},${WSH.enc(r.recipe)}`;
+      tr.insertCell().textContent = r.label;
+      tr.insertCell().textContent = r.n;
+      cols.forEach((c) => {
+        const td = tr.insertCell(); td.className = 'ws-cell';
+        const v = r[c];
+        td.textContent = v == null ? '–' : WSH.f2(v);
+        if (v != null) {
+          td.style.background = `color-mix(in srgb, ${dash.colors[0]} ${Math.round(v * 85)}%, transparent)`;
+          td.style.color = v > 0.6 ? 'var(--color-bg)' : 'var(--color-fg)';
+        }
+      });
+    });
+  });
+
+  dash.draw('p1long', (el) => {
+    if (WSH.notReady(el, ['p1_long'], 5)) return;
+    const rows = dash.data('p1_long').data.filter((r) => r.task === WSH.task);
+    el.replaceChildren();
+    if (!rows.length) {
+      const td = el.insertRow().insertCell(); td.colSpan = 5; td.className = 'ws-empty';
+      td.textContent = 'Not run yet. The 2048-position test is queued in round 3 and appears here once it finishes.';
+      return;
+    }
+    rows.forEach((r) => {
+      const tr = el.insertRow();
+      tr.dataset.key = `${WSH.enc(r.task)},${WSH.enc(r.recipe)}`;
+      tr.insertCell().textContent = r.label;
+      tr.insertCell().textContent = r.n;
+      ['b257_512', 'b513_1024', 'b1025_2048'].forEach((c) => { tr.insertCell().textContent = r[c] == null ? '–' : WSH.f3(r[c]); });
+    });
+  });
+</script>
+
+<script>
+  // Part 2B: GPT-2 retrofit
+  dash.draw('p2bchart', (el) => {
+    if (WSH.notReady(el, ['p2b_cups', 'p2b_general'])) return;
+    const gen = dash.data('p2b_general').data.filter((r) => r.aux);
+    const cups = dash.data('p2b_cups').data.filter((r) => r.aux);
+    let ci = 0;
+    const series = gen.map((g) => {
+      const ctrl = g.variant.startsWith('ft');
+      return { variant: g.variant, label: g.label, ctrl, color: ctrl ? 'var(--cds-chart-muted)' : WSH.color(ci++),
+        pts: cups.filter((r) => r.variant === g.variant).sort((a, b) => a.swaps - b.swaps) };
+    });
+    const W = Math.max(300, el.clientWidth), H = 320, m = { t: 22, r: 20, b: 38, l: 40 };
+    const x = d3.scaleLog().base(2).domain([8, 128]).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Exact-match on cup-swap puzzles against number of swaps, 8 to 128, for GPT-2 with a GRU state and for fine-tuned controls.');
+    svg.append('rect').attr('class', 'ws-band').attr('x', x(8)).attr('y', m.t).attr('width', x(16) - x(8)).attr('height', H - m.b - m.t);
+    svg.append('text').attr('class', 'ws-bandlabel').attr('x', x(8) + 6).attr('y', m.t - 8).text('inside training range (≤16)');
+    svg.append('g').selectAll('line').data([0, 0.25, 0.5, 0.75, 1]).join('line').attr('class', 'ws-gridline')
+      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d));
+    svg.append('g').attr('class', 'ws-axis').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).tickValues([8, 16, 32, 64, 128]).tickFormat(d3.format('d')).tickSizeOuter(0));
+    svg.append('g').attr('class', 'ws-axis').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).tickValues([0, 0.25, 0.5, 0.75, 1]).tickFormat(d3.format('.2f')).tickSize(0)).call((g) => g.select('.domain').remove());
+    svg.append('text').attr('class', 'ws-bandlabel').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').text('number of swaps in the puzzle');
+    const line = d3.line().x((d) => x(d.swaps)).y((d) => y(d.exact));
+    const g = svg.append('g');
+    g.selectAll('path').data(series).join('path').attr('fill', 'none').attr('stroke-width', (d) => (d.ctrl ? 2 : 2.5))
+      .attr('stroke-dasharray', (d) => (d.ctrl ? '5 4' : null)).style('stroke', (d) => d.color).attr('d', (d) => line(d.pts));
+    g.selectAll('g.pts').data(series).join('g').attr('class', 'pts').each(function (s) {
+      d3.select(this).selectAll('circle').data(s.pts).join('circle').attr('r', 3).style('fill', s.color)
+        .attr('cx', (d) => x(d.swaps)).attr('cy', (d) => y(d.exact));
+    });
+    const hover = svg.append('line').attr('class', 'ws-hover').attr('y1', m.t).attr('y2', H - m.b).style('display', 'none');
+    const tip = document.createElement('div'); tip.className = 'ws-tip'; tip.hidden = true;
+    const legend = document.createElement('div'); legend.className = 'ws-legend';
+    series.forEach((s) => {
+      const it = document.createElement('span');
+      const sw = document.createElement('span'); sw.className = 'ws-sw'; sw.style.background = s.color;
+      if (s.ctrl) sw.style.opacity = '0.6';
+      const t = document.createElement('span'); t.textContent = s.label;
+      it.append(sw, t); legend.append(it);
+    });
+    el.append(tip, legend);
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [mx] = d3.pointer(ev);
+        const n = [8, 16, 32, 64, 128].reduce((a, b) => (Math.abs(Math.log2(b) - Math.log2(x.invert(mx))) < Math.abs(Math.log2(a) - Math.log2(x.invert(mx))) ? b : a));
+        hover.style('display', null).attr('x1', x(n)).attr('x2', x(n));
+        const items = series.map((s) => {
+          const p = s.pts.find((d) => d.swaps === n) || {};
+          return { color: s.color, dash: s.ctrl, label: s.label, value: p.exact == null ? '–' : `${WSH.f3(p.exact)} (state ${p.state == null ? '–' : WSH.f2(p.state)})` };
+        });
+        WSH.tipRows(tip, `${n} swaps: exact-match (aux-head state accuracy)`, items);
+        const r = el.getBoundingClientRect();
+        WSH.placeTip(el, tip, ev.clientX - r.left, ev.clientY - r.top);
+      })
+      .on('pointerleave', () => { hover.style('display', 'none'); tip.hidden = true; });
+  });
+
+  dash.draw('p2bgen', (el) => {
+    if (WSH.notReady(el, ['p2b_general'], 7)) return;
+    el.replaceChildren();
+    dash.data('p2b_general').data.forEach((r) => {
+      const tr = el.insertRow();
+      tr.dataset.key = WSH.enc(r.variant);
+      tr.insertCell().textContent = r.label;
+      tr.insertCell().textContent = r.wiki_ppl == null ? '–' : WSH.f2(r.wiki_ppl);
+      ['lambada', 'hellaswag', 'exact_16', 'exact_128', 'exact_16_zero_state'].forEach((c) => {
+        tr.insertCell().textContent = r[c] == null ? '–' : WSH.f3(r[c]);
+      });
+    });
+  });
+</script>
+
+<script>
+  // Part 2A dot plot
+  dash.draw('p2a', (el) => {
+    if (WSH.notReady(el, ['p2a'])) return;
+    const rows = dash.data('p2a').data;
+    const tf = rows.find((r) => r.run === 'tf');
+    const W = Math.max(280, el.clientWidth), rowH = 30, m = { t: 26, b: 30 };
+    const H = m.t + m.b + rows.length * rowH;
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'TinyStories validation perplexity for each model, lower is better.');
+    const labels = svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ws-rowlabel')
+      .attr('y', (d, i) => m.t + i * rowH + rowH / 2 + 4).text((d) => d.label);
+    const lw = d3.max(labels.nodes(), (n) => n.getComputedTextLength()) || 100;
+    const vals = svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ws-val')
+      .attr('y', (d, i) => m.t + i * rowH + rowH / 2 + 4).text((d) => WSH.f3(d.ppl));
+    const zero = svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ws-val-muted')
+      .attr('y', (d, i) => m.t + i * rowH + rowH / 2 + 4).text((d) => (d.ppl_zero == null ? '' : `zeroed ${d3.format('.1f')(d.ppl_zero)}`));
+    const vw = d3.max(vals.nodes(), (n) => n.getComputedTextLength()) || 40;
+    const zw = d3.max(zero.nodes(), (n) => n.getComputedTextLength()) || 0;
+    const left = lw + 14, right = W - vw - zw - 22;
+    const lo = d3.min(rows, (r) => r.ppl - (r.ppl_sd || 0)), hi = d3.max(rows, (r) => r.ppl + (r.ppl_sd || 0));
+    const pad = Math.max(0.02, (hi - lo) * 0.15);
+    const x = d3.scaleLinear().domain([lo - pad, hi + pad]).range([left, Math.max(left + 60, right)]).nice();
+    vals.attr('x', x.range()[1] + 10);
+    zero.attr('x', x.range()[1] + 14 + vw);
+    svg.append('g').attr('class', 'ws-axis').attr('transform', `translate(0,${H - m.b + 6})`)
+      .call(d3.axisBottom(x).ticks(4).tickFormat(d3.format('.2f')).tickSizeOuter(0));
+    if (tf) {
+      svg.append('line').attr('class', 'ws-ref').attr('x1', x(tf.ppl)).attr('x2', x(tf.ppl)).attr('y1', m.t - 6).attr('y2', H - m.b + 6);
+      svg.append('text').attr('class', 'ws-bandlabel').attr('x', x(tf.ppl)).attr('y', m.t - 10).attr('text-anchor', 'middle').text('transformer');
+    }
+    const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (d, i) => `translate(0,${m.t + i * rowH + rowH / 2})`);
+    g.append('line').attr('x1', (d) => x(d.ppl - (d.ppl_sd || 0))).attr('x2', (d) => x(d.ppl + (d.ppl_sd || 0)))
+      .style('stroke', (d) => (d.run === 'tf' ? 'var(--cds-chart-muted)' : dash.colors[0])).attr('stroke-width', 2);
+    g.append('circle').attr('r', 5).attr('cx', (d) => x(d.ppl)).style('fill', (d) => (d.run === 'tf' ? 'var(--cds-chart-muted)' : dash.colors[0]));
+  });
+
+  // Part 2C: perplexity against long-range S5, one point per model
+  dash.draw('p2cscatter', (el) => {
+    if (WSH.notReady(el, ['p2c'])) return;
+    const rows = dash.data('p2c').data.filter((r) => r.ppl != null && r.s5_257_512 != null);
+    el.replaceChildren();
+    if (!rows.length) { el.textContent = '—'; return; }
+    const kind = (r) => (r.run.startsWith('tf') ? 'tf' : /aux/.test(r.run) ? 'aux' : 'hyb');
+    const col = { tf: 'var(--cds-chart-muted)', aux: dash.colors[0], hyb: dash.colors[1] };
+    const W = Math.max(280, el.clientWidth), H = 260, m = { t: 18, r: 16, b: 38, l: 40 };
+    const lo = d3.min(rows, (r) => r.ppl), hi = d3.max(rows, (r) => r.ppl), pad = Math.max(0.03, (hi - lo) * 0.08);
+    const x = d3.scaleLinear().domain([lo - pad, hi + pad]).range([m.l, W - m.r]).nice();
+    const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'TinyStories perplexity against S5 accuracy at positions 257 to 512 for each 2C model; hybrids with the state loss sit top-left, the transformer bottom-right.');
+    svg.append('g').selectAll('line').data([0, 0.25, 0.5, 0.75, 1]).join('line').attr('class', 'ws-gridline')
+      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d));
+    svg.append('g').attr('class', 'ws-axis').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.2f')).tickSizeOuter(0));
+    svg.append('g').attr('class', 'ws-axis').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).tickValues([0, 0.25, 0.5, 0.75, 1]).tickFormat(d3.format('.2f')).tickSize(0)).call((g) => g.select('.domain').remove());
+    svg.append('text').attr('class', 'ws-bandlabel').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').text('TinyStories val perplexity (lower is better)');
+    svg.append('text').attr('class', 'ws-bandlabel').attr('x', m.l + 4).attr('y', m.t - 6).text('S5 accuracy, positions 257–512');
+    svg.append('g').selectAll('circle').data(rows).join('circle').attr('r', (r) => (r.n > 1 ? 6 : 4.5))
+      .attr('cx', (r) => x(r.ppl)).attr('cy', (r) => y(r.s5_257_512)).style('fill', (r) => col[kind(r)])
+      .style('fill-opacity', (r) => (r.n > 1 ? 1 : 0.55));
+    const best = rows.filter((r) => kind(r) === 'aux').sort((a, b) => (b.s5_257_512 - b.ppl / 10) - (a.s5_257_512 - a.ppl / 10))[0];
+    const tf = rows.find((r) => r.run === 'tf');
+    [best, tf].filter(Boolean).forEach((r) => {
+      const right = x(r.ppl) > W * 0.6;
+      svg.append('text').attr('class', 'ws-bandlabel').attr('x', x(r.ppl) + (right ? -10 : 10)).attr('y', y(r.s5_257_512) + (r.s5_257_512 > 0.5 ? 16 : -10))
+        .attr('text-anchor', right ? 'end' : 'start').text(r.label);
+    });
+    const tip = document.createElement('div'); tip.className = 'ws-tip'; tip.hidden = true;
+    const legend = document.createElement('div'); legend.className = 'ws-legend';
+    [['aux', 'Hybrid with a state loss'], ['hyb', 'Hybrid, no state loss'], ['tf', 'Transformer']].forEach(([k, t]) => {
+      const it = document.createElement('span');
+      const sw = document.createElement('span'); sw.className = 'ws-sw'; sw.style.background = col[k];
+      const s = document.createElement('span'); s.textContent = t;
+      it.append(sw, s); legend.append(it);
+    });
+    const note = document.createElement('span'); note.className = 'ws-val-muted'; note.textContent = 'faded = 1 seed so far';
+    legend.append(note);
+    el.append(tip, legend);
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [mx, my] = d3.pointer(ev);
+        const r = d3.least(rows, (d) => Math.hypot(x(d.ppl) - mx, y(d.s5_257_512) - my));
+        WSH.tipRows(tip, r.label, [
+          { color: col[kind(r)], label: 'Val perplexity', value: WSH.f3(r.ppl) },
+          { color: col[kind(r)], label: 'S5 257–512', value: WSH.f3(r.s5_257_512) },
+          { color: col[kind(r)], label: 'Seeds', value: String(r.n) },
+        ]);
+        const b = el.getBoundingClientRect();
+        WSH.placeTip(el, tip, ev.clientX - b.left, ev.clientY - b.top);
+      })
+      .on('pointerleave', () => { tip.hidden = true; });
+  });
+
+  dash.draw('p2c', (el) => {
+    if (WSH.notReady(el, ['p2c'], 7)) return;
+    const rows = dash.data('p2c').data;
+    el.replaceChildren();
+    if (!rows.length) {
+      const td = el.insertRow().insertCell(); td.colSpan = 7; td.className = 'ws-empty';
+      td.textContent = 'Queued on the cluster behind Part 2A: transformer, joint hybrid, and hybrids with state and LM auxiliary losses, 2 seeds each. Rows appear as runs finish.';
+      return;
+    }
+    rows.forEach((r) => {
+      const tr = el.insertRow();
+      tr.dataset.key = WSH.enc(r.run);
+      tr.insertCell().textContent = r.label;
+      tr.insertCell().textContent = r.n;
+      tr.insertCell().textContent = r.ppl == null ? '–' : WSH.f3(r.ppl);
+      tr.insertCell().textContent = r.s5_33_64 == null ? '–' : WSH.f3(r.s5_33_64);
+      tr.insertCell().textContent = r.s5_257_512 == null ? '–' : WSH.f3(r.s5_257_512);
+      tr.insertCell().textContent = r.s5_1025_2048 == null ? '–' : WSH.f3(r.s5_1025_2048);
+      tr.insertCell().textContent = r.ppl_zero == null ? '–' : d3.format('.1f')(r.ppl_zero);
+    });
+  });
+
+  dash.draw('runslog', (el) => {
+    if (WSH.notReady(el, ['runs'], 7)) return;
+    const order = { running: 0, queued: 1, done: 2 };
+    const rows = dash.data('runs').data.filter((r) => WSH.status === 'all' || r.status === WSH.status)
+      .slice().sort((a, b) => order[a.status] - order[b.status] || b.round.localeCompare(a.round));
+    el.replaceChildren();
+    if (!rows.length) {
+      const td = el.insertRow().insertCell(); td.colSpan = 7; td.className = 'ws-empty';
+      td.textContent = 'No experiments with this status right now.';
+      return;
+    }
+    rows.forEach((r) => {
+      const tr = el.insertRow();
+      tr.dataset.key = WSH.enc(r.key);
+      tr.insertCell().textContent = r.experiment;
+      [r.part, r.task === 's5' ? 'S5' : r.task, r.round].forEach((v) => { const td = tr.insertCell(); td.className = 'ws-left'; td.textContent = v; });
+      tr.insertCell().textContent = r.done;
+      tr.insertCell().textContent = r.runs;
+      const td = tr.insertCell(); td.className = 'ws-left';
+      const pill = document.createElement('span'); pill.className = `ws-pill ws-pill-${r.status}`; pill.textContent = r.status;
+      td.append(pill);
+    });
+  });
+</script>

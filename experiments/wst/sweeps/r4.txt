@@ -1,0 +1,4 @@
+python -u part2c.py --model hyb --seed 0 --out results/part2c --tag _d10auxs5 --dat_frac 0.1 --rewarm 300 --aux_s5 1
+python -u part2c.py --model hyb --seed 0 --out results/part2c --tag _auxs5w3 --aux_s5 3
+python -u part2c.py --model hyb --seed 1 --out results/part2c --tag _d10auxs5 --dat_frac 0.1 --rewarm 300 --aux_s5 1
+python -u part2c.py --model hyb --seed 1 --out results/part2c --tag _auxs5w3 --aux_s5 3

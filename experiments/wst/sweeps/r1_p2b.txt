@@ -1,0 +1,10 @@
+python -u part2b.py --model ft --seed 0 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 
+python -u part2b.py --model ft --seed 1 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 
+python -u part2b.py --model hyb_joint --seed 0 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 
+python -u part2b.py --model hyb_joint --seed 1 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 
+python -u part2b.py --model hyb_freeze --seed 0 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 
+python -u part2b.py --model hyb_freeze --seed 1 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 
+python -u part2b.py --model hyb_joint --seed 0 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 --state_pretrain 6000 --tag _sp
+python -u part2b.py --model hyb_joint --seed 1 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 --state_pretrain 6000 --tag _sp
+python -u part2b.py --model hyb_freeze --seed 0 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 --state_pretrain 6000 --tag _sp
+python -u part2b.py --model hyb_freeze --seed 1 --out results/part2b_v2 --aux 1 --steps 6000 --d_state 512 --state_pretrain 6000 --tag _sp

@@ -1,0 +1,7 @@
+python -u part2c.py --model tf --seed 0 --out results/part2c --tag _s5w03 --s5_w 0.3
+python -u part2c.py --model tf --seed 1 --out results/part2c --tag _s5w03 --s5_w 0.3
+python -u part2c.py --model tf --seed 0 --out results/part2c --tag _s5w01 --s5_w 0.1
+python -u part2c.py --model tf --seed 1 --out results/part2c --tag _s5w01 --s5_w 0.1
+python -u part2c.py --model hyb --seed 0 --out results/part2c --tag _s5w03 --s5_w 0.3
+python -u part2c.py --model hyb --seed 1 --out results/part2c --tag _s5w03 --s5_w 0.3
+python -u part2b.py --model ft --seed 1 --out results/part2b_v2 --aux 1 --steps 18000 --d_state 512 --tag _long

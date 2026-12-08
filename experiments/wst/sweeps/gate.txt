@@ -1,0 +1,1 @@
+python -u part2b.py --model gru_probe --seed 0 --out results/p2b_gate --steps 2000 --d_state 512 --eval_every 250 ||| python -u part2b.py --model gru_probe --seed 0 --out results/p2b_gate --steps 2000 --d_state 256 --tag _ds256 --eval_every 250

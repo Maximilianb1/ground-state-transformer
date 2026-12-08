@@ -1,0 +1,8 @@
+* text=auto
+*.sh text eol=lf
+*.sbatch text eol=lf
+*.py text eol=lf
+experiments/wst/sweeps/*.txt text eol=lf
+*.pptx binary
+*.pdf binary
+*.png binary

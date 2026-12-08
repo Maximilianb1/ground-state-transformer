@@ -1,0 +1,1 @@
+python -u part2b.py --model hyb_joint --aux 1 --out results/smoke --tag _sp --steps 20 --eval_every 10 --eval_limit 10 --eval_swaps 8 16 --state_pretrain 1000 --d_state 512

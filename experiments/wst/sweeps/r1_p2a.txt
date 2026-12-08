@@ -1,0 +1,10 @@
+python -u part2a.py --model hyb --seed 0 --out results/sweep_p2a --tag _d05rw --dat_frac 0.05 --rewarm 300
+python -u part2a.py --model hyb --seed 1 --out results/sweep_p2a --tag _d05rw --dat_frac 0.05 --rewarm 300
+python -u part2a.py --model hyb --seed 0 --out results/sweep_p2a --tag _d10rw --dat_frac 0.1 --rewarm 300
+python -u part2a.py --model hyb --seed 1 --out results/sweep_p2a --tag _d10rw --dat_frac 0.1 --rewarm 300
+python -u part2a.py --model hyb --seed 0 --out results/sweep_p2a --tag _aux03 --dat_frac 0 --aux 0.3 --micro 8
+python -u part2a.py --model hyb --seed 1 --out results/sweep_p2a --tag _aux03 --dat_frac 0 --aux 0.3 --micro 8
+python -u part2a.py --model hyb --seed 0 --out results/sweep_p2a --tag _p20 --dat_frac 0 --attn_off_p 0.2
+python -u part2a.py --model hyb --seed 1 --out results/sweep_p2a --tag _p20 --dat_frac 0 --attn_off_p 0.2
+python -u part2a.py --model hyb --seed 0 --out results/sweep_p2a --tag _d20pre --dat_frac 0.1667 --steps 10800
+python -u part2a.py --model hyb --seed 1 --out results/sweep_p2a --tag _d20pre --dat_frac 0.1667 --steps 10800

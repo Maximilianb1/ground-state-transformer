@@ -1,0 +1,3 @@
+python -u eval_long_2c.py --glob "results/part2c/*"
+python -u part2c.py --model tf --seed 0 --out results/part2c --tag _s5w003 --s5_w 0.03
+python -u part2c.py --model tf --seed 1 --out results/part2c --tag _s5w003 --s5_w 0.03

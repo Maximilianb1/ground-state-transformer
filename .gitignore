@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+*.pyc
+# weights and checkpoints stay on the cluster
+*.pt
+*.tmp
+experiments/wst/data/
+experiments/wst/slurm_logs/
+experiments/wst/results/smoke/
+experiments/wst/dashboard/index_doc.json
+presentation/generated_deck.pptx
+# Office lock files
+~$*

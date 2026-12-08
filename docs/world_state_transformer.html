@@ -1,0 +1,291 @@
+<title>World-State Transformer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Layout: one narrow reading column; each figure gets a full-width panel that scrolls sideways on phones */
+  :root {
+    --bg: #f6f8f7;
+    --panel: #ffffff;
+    --fg: #1a2420;
+    --muted: #5b6a64;
+    --rule: #d5ddd9;
+    --state: #0a7a54;
+    --state-soft: #e2f3eb;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111614; --panel: #19201d; --fg: #e2e8e5; --muted: #98a7a0; --rule: #2f3b36;
+      --state: #45d29a; --state-soft: #15352a; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111614; --panel: #19201d; --fg: #e2e8e5; --muted: #98a7a0; --rule: #2f3b36;
+    --state: #45d29a; --state-soft: #15352a; color-scheme: dark;
+  }
+
+  body { background: var(--bg); color: var(--fg); font: 400 16px/1.6 var(--sans); }
+  .wrap {
+    max-width: 980px; margin: 0 auto;
+    padding-block: 40px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; gap: 36px;
+  }
+  header { display: grid; gap: 10px; max-width: 68ch; }
+  .eyebrow { font: 500 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  h1 { font: 600 clamp(28px, 4vw, 38px)/1.15 var(--sans); margin: 0; text-wrap: balance; }
+  h2 { font: 600 20px/1.3 var(--sans); margin: 0; }
+  .lede { margin: 0; color: var(--fg); }
+  .key { color: var(--state); font-weight: 600; }
+
+  section { display: grid; gap: 14px; }
+  figure { margin: 0; display: grid; gap: 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; padding: 16px; }
+  .panel svg { display: block; width: 100%; min-width: 680px; height: auto; color: var(--fg); }
+  figcaption { color: var(--muted); max-width: 72ch; font-size: 15px; }
+  figcaption b { color: var(--fg); font-weight: 600; }
+
+  ul.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 72ch; }
+  ul.points li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; align-items: baseline; }
+  ul.points li span:first-child { font: 500 12px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  @media (max-width: 520px) { ul.points li { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* SVG parts, styled from the page so both themes work */
+  .box { fill: var(--panel); stroke: var(--fg); stroke-width: 1.3; }
+  .box-dash { fill: var(--panel); stroke: var(--fg); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .sbox { fill: var(--state-soft); stroke: var(--state); stroke-width: 1.6; }
+  .tf { fill: var(--bg); stroke: var(--fg); stroke-width: 1.3; }
+  .wire { fill: none; stroke: var(--fg); stroke-width: 1.4; }
+  .swire { fill: none; stroke: var(--state); stroke-width: 2; }
+  .bridge { fill: none; stroke: var(--panel); stroke-width: 9; }
+  .plus { fill: var(--panel); stroke: var(--fg); stroke-width: 1.4; }
+  .bracket { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+  .mk { fill: var(--fg); }
+  .smk { fill: var(--state); }
+  .t { fill: var(--fg); font: 500 14px var(--mono); }
+  .ts { fill: var(--state); font: 600 14px var(--mono); }
+  .tsm { fill: var(--muted); font: 400 11.5px var(--mono); }
+  .tss { fill: var(--state); font: 500 11.5px var(--mono); }
+  .th { fill: var(--fg); font: 600 13px var(--sans); }
+  .tn { fill: var(--muted); font: 400 12.5px var(--sans); }
+  .hd { fill: var(--muted); font: 500 11px var(--mono); letter-spacing: .08em; }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Transformers &amp; LLMs · Technion · extending “The Topological Trouble With Transformers”</p>
+    <h1>World-State Transformer</h1>
+    <p class="lede">A small <span class="key">GRU runs alongside a causal transformer</span> and keeps a running state of the world. At every position the transformer receives the token plus the current state, so the state is already there at layer 1. It never has to climb the layer stack, which is the failure the paper shows in Figure 1b.</p>
+  </header>
+
+  <section>
+    <h2>Training</h2>
+    <figure>
+      <div class="panel">
+        <svg viewBox="0 0 900 490" role="img" aria-label="Training: a GRU scans the token embeddings first, then each position's input is its embedding plus the state, and the transformer processes all positions in parallel under one next-token loss.">
+          <defs>
+            <marker id="tA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="tS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="smk" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+
+          <!-- loss -->
+          <rect class="box" x="150" y="30" width="560" height="32" rx="6"/>
+          <text class="t" x="430" y="51" text-anchor="middle">loss = Σₜ cross-entropy(prediction, true next token)</text>
+
+          <!-- outputs -->
+          <g>
+            <rect class="box" x="214" y="92" width="76" height="30" rx="6"/><text class="t" x="252" y="112" text-anchor="middle">→ x₂</text>
+            <rect class="box" x="354" y="92" width="76" height="30" rx="6"/><text class="t" x="392" y="112" text-anchor="middle">→ x₃</text>
+            <rect class="box" x="494" y="92" width="76" height="30" rx="6"/><text class="t" x="532" y="112" text-anchor="middle">→ x₄</text>
+            <rect class="box" x="634" y="92" width="76" height="30" rx="6"/><text class="t" x="672" y="112" text-anchor="middle">→ x₅</text>
+          </g>
+          <g class="wire">
+            <line x1="252" y1="92" x2="252" y2="65" marker-end="url(#tA)"/>
+            <line x1="392" y1="92" x2="392" y2="65" marker-end="url(#tA)"/>
+            <line x1="532" y1="92" x2="532" y2="65" marker-end="url(#tA)"/>
+            <line x1="672" y1="92" x2="672" y2="65" marker-end="url(#tA)"/>
+            <line x1="252" y1="150" x2="252" y2="125" marker-end="url(#tA)"/>
+            <line x1="392" y1="150" x2="392" y2="125" marker-end="url(#tA)"/>
+            <line x1="532" y1="150" x2="532" y2="125" marker-end="url(#tA)"/>
+            <line x1="672" y1="150" x2="672" y2="125" marker-end="url(#tA)"/>
+          </g>
+
+          <!-- transformer -->
+          <rect class="tf" x="150" y="150" width="560" height="112" rx="8"/>
+          <text class="th" x="430" y="198" text-anchor="middle">Causal transformer · L layers</text>
+          <text class="tn" x="430" y="220" text-anchor="middle">all positions in one pass, exactly like normal training</text>
+
+          <!-- plus nodes into transformer -->
+          <g class="wire">
+            <line x1="252" y1="289" x2="252" y2="265" marker-end="url(#tA)"/>
+            <line x1="392" y1="289" x2="392" y2="265" marker-end="url(#tA)"/>
+            <line x1="532" y1="289" x2="532" y2="265" marker-end="url(#tA)"/>
+            <line x1="672" y1="289" x2="672" y2="265" marker-end="url(#tA)"/>
+          </g>
+
+          <!-- GRU chain (drawn before the embedding wires so the wires bridge over it) -->
+          <rect class="box-dash" x="84" y="354" width="52" height="32" rx="6"/><text class="t" x="110" y="375" text-anchor="middle">s₀</text>
+          <g class="swire">
+            <line x1="136" y1="370" x2="168" y2="370" marker-end="url(#tS)"/>
+            <line x1="222" y1="370" x2="308" y2="370" marker-end="url(#tS)"/>
+            <line x1="362" y1="370" x2="448" y2="370" marker-end="url(#tS)"/>
+            <line x1="502" y1="370" x2="588" y2="370" marker-end="url(#tS)"/>
+          </g>
+          <rect class="sbox" x="170" y="354" width="52" height="32" rx="6"/><text class="ts" x="196" y="375" text-anchor="middle">s₁</text>
+          <rect class="sbox" x="310" y="354" width="52" height="32" rx="6"/><text class="ts" x="336" y="375" text-anchor="middle">s₂</text>
+          <rect class="sbox" x="450" y="354" width="52" height="32" rx="6"/><text class="ts" x="476" y="375" text-anchor="middle">s₃</text>
+          <rect class="sbox" x="590" y="354" width="52" height="32" rx="6"/><text class="ts" x="616" y="375" text-anchor="middle">s₄</text>
+          <text class="tss" x="110" y="404" text-anchor="middle">start</text>
+
+          <!-- state into plus nodes -->
+          <g class="swire">
+            <polyline points="196,354 196,300 239,300" marker-end="url(#tS)"/>
+            <polyline points="336,354 336,300 379,300" marker-end="url(#tS)"/>
+            <polyline points="476,354 476,300 519,300" marker-end="url(#tS)"/>
+            <polyline points="616,354 616,300 659,300" marker-end="url(#tS)"/>
+          </g>
+          <text class="tss" x="216" y="292" text-anchor="middle">W·s₁</text>
+          <text class="tss" x="356" y="292" text-anchor="middle">W·s₂</text>
+          <text class="tss" x="496" y="292" text-anchor="middle">W·s₃</text>
+          <text class="tss" x="636" y="292" text-anchor="middle">W·s₄</text>
+
+          <!-- embeddings up to plus nodes, bridging over the GRU chain -->
+          <g class="bridge">
+            <line x1="252" y1="380" x2="252" y2="360"/>
+            <line x1="392" y1="380" x2="392" y2="360"/>
+            <line x1="532" y1="380" x2="532" y2="360"/>
+          </g>
+          <g class="wire">
+            <line x1="252" y1="440" x2="252" y2="314" marker-end="url(#tA)"/>
+            <line x1="392" y1="440" x2="392" y2="314" marker-end="url(#tA)"/>
+            <line x1="532" y1="440" x2="532" y2="314" marker-end="url(#tA)"/>
+            <line x1="672" y1="440" x2="672" y2="314" marker-end="url(#tA)"/>
+          </g>
+          <text class="tsm" x="258" y="425">e₁</text>
+          <text class="tsm" x="398" y="425">e₂</text>
+          <text class="tsm" x="538" y="425">e₃</text>
+          <text class="tsm" x="678" y="425">e₄</text>
+          <g>
+            <circle class="plus" cx="252" cy="300" r="11"/><text class="t" x="252" y="305" text-anchor="middle">+</text>
+            <circle class="plus" cx="392" cy="300" r="11"/><text class="t" x="392" y="305" text-anchor="middle">+</text>
+            <circle class="plus" cx="532" cy="300" r="11"/><text class="t" x="532" y="305" text-anchor="middle">+</text>
+            <circle class="plus" cx="672" cy="300" r="11"/><text class="t" x="672" y="305" text-anchor="middle">+</text>
+          </g>
+
+          <!-- tokens to GRU -->
+          <g class="swire">
+            <line x1="196" y1="440" x2="196" y2="389" marker-end="url(#tS)"/>
+            <line x1="336" y1="440" x2="336" y2="389" marker-end="url(#tS)"/>
+            <line x1="476" y1="440" x2="476" y2="389" marker-end="url(#tS)"/>
+            <line x1="616" y1="440" x2="616" y2="389" marker-end="url(#tS)"/>
+          </g>
+
+          <!-- tokens -->
+          <rect class="box" x="190" y="440" width="80" height="32" rx="6"/><text class="t" x="230" y="461" text-anchor="middle">x₁</text>
+          <rect class="box" x="330" y="440" width="80" height="32" rx="6"/><text class="t" x="370" y="461" text-anchor="middle">x₂</text>
+          <rect class="box" x="470" y="440" width="80" height="32" rx="6"/><text class="t" x="510" y="461" text-anchor="middle">x₃</text>
+          <rect class="box" x="610" y="440" width="80" height="32" rx="6"/><text class="t" x="650" y="461" text-anchor="middle">x₄</text>
+
+          <!-- step brackets -->
+          <polyline class="bracket" points="722,92 730,92 730,262 722,262"/>
+          <text class="th" x="742" y="168">Pass 2 · parallel</text>
+          <text class="tn" x="742" y="188">all positions at once,</text>
+          <text class="tn" x="742" y="205">same cost as a normal</text>
+          <text class="tn" x="742" y="222">transformer</text>
+          <polyline class="bracket" points="722,354 730,354 730,386 722,386"/>
+          <text class="th" x="742" y="366">Pass 1 · sequential</text>
+          <text class="tn" x="742" y="385">tiny GRU, milliseconds</text>
+        </svg>
+      </div>
+      <figcaption><b>Training.</b> Pass 1: the GRU reads the tokens left to right and produces a state for every position (sequential, but small and fast). Pass 2: each position's input is its embedding plus a projection of its state, and the transformer runs on all positions at once. One next-token loss trains both parts; gradients reach the GRU through the + nodes.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Inference</h2>
+    <figure>
+      <div class="panel">
+        <svg viewBox="0 0 900 440" role="img" aria-label="Inference for one generated token: one GRU step updates the state, the transformer computes only the new position while attending to the KV cache, and both the state and the KV cache carry forward to the next step.">
+          <defs>
+            <marker id="iA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="iS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="smk" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+
+          <text class="hd" x="140" y="24" text-anchor="middle">FROM STEP t−1</text>
+          <text class="hd" x="500" y="24" text-anchor="middle">STEP t</text>
+          <text class="hd" x="790" y="24" text-anchor="middle">TO STEP t+1</text>
+
+          <!-- output and feedback -->
+          <rect class="box" x="435" y="45" width="130" height="30" rx="6"/><text class="t" x="500" y="65" text-anchor="middle">next token xₜ₊₁</text>
+          <rect class="box-dash" x="715" y="45" width="150" height="30" rx="6"/><text class="t" x="790" y="65" text-anchor="middle">input xₜ₊₁</text>
+          <line class="wire" x1="565" y1="60" x2="712" y2="60" marker-end="url(#iA)"/>
+          <text class="tsm" x="639" y="52" text-anchor="middle">fed back in</text>
+
+          <!-- transformer -->
+          <rect class="tf" x="440" y="110" width="120" height="100" rx="8"/>
+          <text class="th" x="500" y="150" text-anchor="middle">transformer</text>
+          <text class="tn" x="500" y="170" text-anchor="middle">new position only</text>
+          <text class="tn" x="500" y="188" text-anchor="middle">L layers</text>
+          <line class="wire" x1="500" y1="110" x2="500" y2="78" marker-end="url(#iA)"/>
+
+          <!-- KV caches -->
+          <rect class="box" x="65" y="135" width="150" height="50" rx="6"/>
+          <text class="t" x="140" y="157" text-anchor="middle">KV cache</text>
+          <text class="tsm" x="140" y="175" text-anchor="middle">tokens 1…t−1 · grows</text>
+          <line class="wire" x1="215" y1="160" x2="437" y2="160" marker-end="url(#iA)"/>
+          <text class="tsm" x="327" y="152" text-anchor="middle">attend to</text>
+          <rect class="box" x="715" y="135" width="150" height="50" rx="6"/>
+          <text class="t" x="790" y="157" text-anchor="middle">KV cache</text>
+          <text class="tsm" x="790" y="175" text-anchor="middle">tokens 1…t · grows</text>
+          <line class="wire" x1="560" y1="160" x2="712" y2="160" marker-end="url(#iA)"/>
+          <text class="tsm" x="637" y="152" text-anchor="middle">append xₜ's K,V</text>
+
+          <!-- plus into transformer -->
+          <line class="wire" x1="500" y1="239" x2="500" y2="213" marker-end="url(#iA)"/>
+
+          <!-- state path (drawn before the embedding wire so it bridges over) -->
+          <rect class="sbox" x="65" y="300" width="150" height="40" rx="6"/>
+          <text class="ts" x="140" y="318" text-anchor="middle">state sₜ₋₁</text>
+          <text class="tss" x="140" y="333" text-anchor="middle">fixed size</text>
+          <line class="swire" x1="215" y1="320" x2="317" y2="320" marker-end="url(#iS)"/>
+          <text class="tss" x="266" y="312" text-anchor="middle">read</text>
+
+          <rect class="sbox" x="320" y="298" width="140" height="44" rx="6"/>
+          <text class="ts" x="390" y="316" text-anchor="middle">GRU step</text>
+          <text class="tss" x="390" y="333" text-anchor="middle">sₜ = GRU(sₜ₋₁, xₜ)</text>
+
+          <polyline class="swire" points="390,298 390,250 486,250" marker-end="url(#iS)"/>
+          <text class="tss" x="438" y="242" text-anchor="middle">W·sₜ</text>
+          <line class="swire" x1="460" y1="320" x2="712" y2="320" marker-end="url(#iS)"/>
+          <text class="tss" x="610" y="312" text-anchor="middle">carry forward</text>
+
+          <rect class="sbox" x="715" y="300" width="150" height="40" rx="6"/>
+          <text class="ts" x="790" y="318" text-anchor="middle">state sₜ</text>
+          <text class="tss" x="790" y="333" text-anchor="middle">fixed size</text>
+
+          <!-- token: embedding up to plus (bridging the state wire), and into the GRU -->
+          <line class="bridge" x1="500" y1="330" x2="500" y2="310"/>
+          <line class="wire" x1="500" y1="384" x2="500" y2="264" marker-end="url(#iA)"/>
+          <text class="tsm" x="507" y="370">eₜ</text>
+          <line class="swire" x1="452" y1="384" x2="452" y2="345" marker-end="url(#iS)"/>
+          <circle class="plus" cx="500" cy="250" r="11"/><text class="t" x="500" y="255" text-anchor="middle">+</text>
+          <rect class="box" x="440" y="384" width="120" height="32" rx="6"/><text class="t" x="500" y="405" text-anchor="middle">new token xₜ</text>
+        </svg>
+      </div>
+      <figcaption><b>Inference, one generated token.</b> One GRU step updates the state, and the transformer computes only the new position while attending to the KV cache. Two memories move forward: a fixed-size state (what is true now) and the growing KV cache (everything said so far). The cost over normal generation is one small GRU step per token.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The idea in four lines</h2>
+    <ul class="points">
+      <li><span>Problem</span><span>In a normal transformer each state update has to sit at least one layer higher than the last, so long chains of updates run out of layers (paper §2, Fig. 1b).</span></li>
+      <li><span>Fix</span><span>A GRU keeps the state outside the layer stack and hands it to layer 1 at every position, so the state never climbs.</span></li>
+      <li><span>Cost</span><span>Training stays parallel because the GRU runs first. Inference adds one small GRU step per token.</span></li>
+      <li><span>Limit</span><span>The GRU sees raw tokens only. It can track surface state such as cup swaps or counters, but not state that needs understanding, like “bank” meaning a river bank. Feeding it a deeper layer’s output is the next variant to test.</span></li>
+    </ul>
+  </section>
+</div>
